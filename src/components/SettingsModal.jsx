@@ -24,9 +24,13 @@ export default function SettingsModal({ sessionId, onSave, onClose }) {
         </div>
 
         <p>
-          Instagram blocks anonymous requests for active <strong>Stories</strong>, <strong>Highlights</strong>, and rate-limited profiles.
-          Paste your browser&apos;s Instagram <code>sessionid</code> cookie below (stored locally in your browser) to enable live fetching.
+          Instagram requires a logged-in <code>sessionid</code> cookie to load <strong>Stories</strong>, <strong>Highlights</strong>, and the <strong>Posts grid</strong>.
         </p>
+        <ol style={{ fontSize: 12, color: '#a1a1aa', lineHeight: 1.6, paddingLeft: 18, margin: '0 0 14px' }}>
+          <li>Open <strong>instagram.com</strong> in your browser and log in.</li>
+          <li>Press <strong>F12</strong> (or Right-click → Inspect) → <strong>Application</strong> → <strong>Cookies</strong> → <code>https://www.instagram.com</code>.</li>
+          <li>Copy the value of <code>sessionid</code> and paste it below (saved only in your browser).</li>
+        </ol>
 
         <form onSubmit={handleSubmit}>
           <input

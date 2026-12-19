@@ -78,6 +78,74 @@ function mapGraphNode(node) {
   };
 }
 
+function decodeHtmlEntities(str = '') {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&#064;/g, '@')
+    .replace(/&#x2022;/g, '•')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+}
+
+function parseCompactNumber(str = '') {
+  const clean = str.replace(/,/g, '').trim().toUpperCase();
+  const match = clean.match(/^([\d.]+)\s*([KMB])?$/);
+  if (!match) return 0;
+  const num = parseFloat(match[1]);
+  const suffix = match[2];
+  if (suffix === 'K') return Math.round(num * 1_000);
+  if (suffix === 'M') return Math.round(num * 1_000_000);
+  if (suffix === 'B') return Math.round(num * 1_000_000_000);
+  return Math.round(num);
+}
+
+async function fetchPublicProfileMeta(username) {
+  const res = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+    headers: {
+      'User-Agent': 'facebookexternalhit/1.1',
+      'Accept-Language': 'en-US,en;q=0.9',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`PUBLIC_HTTP_${res.status}`);
+  }
+  const html = await res.text();
+  const ogTitle = html.match(/property="og:title"\s+content="([^"]+)"/i)?.[1] || '';
+  const ogDesc = html.match(/property="og:description"\s+content="([^"]+)"/i)?.[1] || '';
+  const ogImg = html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1] || '';
+
+  if (!ogTitle && !ogDesc) {
+    throw new Error('NO_OG_METADATA');
+  }
+
+  const decodedTitle = decodeHtmlEntities(ogTitle);
+  const decodedDesc = decodeHtmlEntities(ogDesc);
+  const avatarUrl = decodeHtmlEntities(ogImg);
+
+  const nameMatch = decodedTitle.match(/^(.+?)\s*\(@[^)]+\)/);
+  const fullName = nameMatch ? nameMatch[1].trim() : username;
+
+  const statsMatch = decodedDesc.match(
+    /([\d.,KMB]+)\s+Followers?,\s*([\d.,KMB]+)\s+Following,\s*([\d.,KMB]+)\s+Posts?/i
+  );
+
+  return {
+    id: username,
+    username,
+    fullName,
+    bio: 'Public profile preview — add your Instagram sessionid in Settings to load full bio, Stories, Highlights & Posts.',
+    externalUrl: `https://instagram.com/${username}`,
+    avatarUrl,
+    isVerified: false,
+    isPrivate: false,
+    followersCount: statsMatch ? parseCompactNumber(statsMatch[1]) : 0,
+    followingCount: statsMatch ? parseCompactNumber(statsMatch[2]) : 0,
+    postsCount: statsMatch ? parseCompactNumber(statsMatch[3]) : 0,
+  };
+}
+
 async function fetchJson(url, headers) {
   const res = await fetch(url, { headers, redirect: 'manual' });
   if (res.status >= 300 && res.status < 400) {
@@ -396,6 +464,24 @@ async function fetchInstagramProfile(rawUsername, customSessionId) {
       posts,
     };
   } catch (err) {
+    // If anonymous API returned 404/401, try public OpenGraph metadata so real avatar & stats load
+    if (!sessionId) {
+      try {
+        const publicProfile = await fetchPublicProfileMeta(username);
+        return {
+          mode: 'partial',
+          notice:
+            'Live profile picture & stats loaded! Instagram requires a sessionid cookie to load Stories, Highlights & Posts grid — click Configure Session to add yours.',
+          profile: publicProfile,
+          stories: [],
+          highlights: [],
+          posts: [],
+        };
+      } catch {
+        // Fall through to demo data if public fetch also fails
+      }
+    }
+
     const reason = sessionId
       ? `Instagram rejected the request (${err.message}). Your sessionid may be expired or rate-limited. Showing Demo preview.`
       : `Instagram blocked anonymous fetching (${err.message}). Showing Demo preview — add your Instagram sessionid cookie in Settings to load live Stories & Posts.`;

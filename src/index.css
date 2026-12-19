@@ -210,6 +210,12 @@ a {
   color: #a7f3d0;
 }
 
+.notice-banner.partial {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+
 /* Profile Header */
 .profile-card {
   display: flex;
@@ -307,6 +313,11 @@ a {
 .mode-tag.demo {
   background: rgba(245, 158, 11, 0.16);
   color: #fbbf24;
+}
+
+.mode-tag.partial {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
 }
 
 .profile-stats {

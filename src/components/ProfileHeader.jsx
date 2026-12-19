@@ -31,7 +31,9 @@ export default function ProfileHeader({ profile, storiesCount, mode, onOpenStori
             )}
             {profile.isPrivate && <Lock size={16} color="#a1a1aa" title="Private Account" />}
           </h1>
-          <span className={`mode-tag ${mode}`}>{mode === 'live' ? 'Live Data' : 'Demo Preview'}</span>
+          <span className={`mode-tag ${mode}`}>
+            {mode === 'live' ? 'Live Data' : mode === 'partial' ? 'Live Profile' : 'Demo Preview'}
+          </span>
           {hasStories && (
             <button className="btn-primary" type="button" onClick={onOpenStories}>
               <Play size={13} fill="currentColor" />
