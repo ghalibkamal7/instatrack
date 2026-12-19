@@ -18,6 +18,10 @@ export default function App() {
   const [storyViewer, setStoryViewer] = useState(null);
   const [selectedPost, setSelectedPost] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() =>
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
+  );
 
   const [sessionId, setSessionId] = useState(() => localStorage.getItem('ig_session_id') || '');
   const [history, setHistory] = useState(() => {
@@ -35,6 +39,32 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('ig_history', JSON.stringify(history));
   }, [history]);
+
+  useEffect(() => {
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const handleAppInstalled = () => {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  };
 
   const fetchHandle = async (handle, customSession = sessionId) => {
     setLoading(true);
@@ -103,6 +133,8 @@ export default function App() {
         loading={loading}
         onOpenSettings={() => setSettingsOpen(true)}
         hasSession={Boolean(sessionId)}
+        canInstall={Boolean(installPrompt) && !isInstalled}
+        onInstallApp={handleInstallApp}
       />
 
       <main className="container">
